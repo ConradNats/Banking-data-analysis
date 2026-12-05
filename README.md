@@ -33,7 +33,7 @@ Extract the supplied CSV files into `data/raw/` on your own computer. The raw/pr
 - **Loan repayment analysis (`02_loan_repayment.ipynb`)**:
   - Merged `loan_payments` → `accounts` → `customers`/`branches` using the verified key `loan_payments.loan_id` → `accounts.account_id`.
   - Checked merge quality and basic repayment metrics (late payment rate, amount summaries).
-  - **Outlier detection & handling (Section 7, all in one place):** quick IQR checks (7A), enhanced distributions/boxplots and extreme-value review (7B), and recommended handling (7C) — **IQR flags** plus **p1–p99 capping (winsorizing)** for skewed monetary fields; `credit_score` kept as-is but flagged. Saves `data/processed/loans_full_processed.csv` (gitignored).
+  - **Outlier detection & handling (Section 7, all in one place):** quick IQR checks (7A), enhanced distributions with **bell-shape views** and **skewness labels** (7B: standardized KDE vs normal bell, per-column histogram + smoothed curve + boxplot), and recommended handling (7C) — **IQR flags** plus **p1–p99 capping (winsorizing)** for skewed monetary fields; `credit_score` kept as-is but flagged. Saves `data/processed/loans_full_processed.csv` (gitignored).
   - **Time-based trends (readable storytelling):** overall monthly trends, a **Jan–Dec year×month heatmap** for late rate (9A), and **pairwise Jan–Dec comparisons from 2010 onward** for both late payment rate and payment volume (9B), with figures saved to `reports/figures/`.
   - **February volume-drop investigation (Section 15):** compared Feb vs Jan/Mar using **payments per day** (controls for 28/29-day February), day-of-month (29–31) effects, and leap-year checks to explain what happened in February.
   - **Loan-level aggregation (`loan_level`, Section 10):** per-loan payments, totals/averages, late behavior, and “ever late”.
@@ -72,12 +72,18 @@ The figures below are saved to `reports/figures/` when you run `notebooks/02_loa
 
 **Insight (simple terms):** This compares lateness trends across locations (top segments by volume). Persistent gaps between states may point to areas worth investigating, while noisy swings often reflect smaller monthly sample sizes.
 
-### 4) Outlier distributions (review flags)
+### 4) Outlier distributions & distribution shapes (review flags)
+![Distribution shapes: smoothed curve vs normal bell](reports/figures/distribution_shapes.png)
+
 ![Outlier distribution - amount_paid](reports/figures/outlier_dist_amount_paid.png)
 
 ![Outlier distribution - balance](reports/figures/outlier_dist_balance.png)
 
-**Insight (simple terms):** Payment and balance fields often have a long “tail” (many typical values and a few very large ones). The dashed bounds and boxplot help flag unusual values, but **outliers aren’t automatically errors**—review extremes in context (e.g., large legitimate payments) before capping or removing. Outlier handling (Section 7C) also produces `data/processed/loans_full_processed.csv` locally (gitignored) with IQR flags and p1–p99 capped monetary columns for more stable analysis.
+**Insight (simple terms):** In the first chart, each panel shows one field on the same scale. The **blue curve** is the real shape; the **black dashed curve** is a perfect normal bell. If the blue curve peaks left and stretches right, the field is **right-skewed** (a few large values; mean > median). If it peaks right and stretches left, it is **left-skewed** (mean < median). If the blue curve sits close to the dashed bell, it is roughly **symmetric**. In this dataset, `amount_paid`, `principal_component`, `interest_component`, and `balance` are **highly right-skewed** (skew ≈ 2.0–2.6), while `annual_income` and `credit_score` are **approximately symmetric** (skew ≈ 0). In the per-field charts, the left panel shows the histogram + smoothed curve + normal reference + mean/median lines, and the right panel is a boxplot; dashed IQR bounds are **review flags**, not automatic errors.
+
+Other generated distribution charts: `outlier_dist_principal_component.png`, `outlier_dist_interest_component.png`, `outlier_dist_annual_income.png`, `outlier_dist_credit_score.png`.
+
+Outlier handling (Section 7C) also produces `data/processed/loans_full_processed.csv` locally (gitignored) with IQR flags and p1–p99 capped monetary columns for more stable analysis.
 
 ### 5) Late payment rate by year and month (Jan–Dec heatmap)
 ![Late rate heatmap by year and month](reports/figures/late_rate_heatmap_year_month.png)
