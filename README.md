@@ -151,6 +151,20 @@ Outlier handling (Section 7C) also produces `data/processed/loans_full_processed
 
 **Data-quality flags carried into this analysis:** 100% of cards point to an account owned by a different customer; 38.2% of payments predate the account opening; 48.9% of accounts predate the customer’s join date; 31.0% of card transactions predate the card issue date and 23.9% postdate expiry; 54.9% of credit limits are zero; and all 4,767 closed accounts still show a positive balance. Use the customer table for **descriptive** segmentation, not lifecycle or risk claims.
 
+#### Missing values in `customer_360.csv` (by design)
+
+The saved customer table has blanks in exactly eight columns, and every blank means **“not applicable”**, not “unknown” or “zero”:
+
+- `late_rate` and `chronic_late` are blank for the **41,481 customers with no loan** (69.1%).
+- `first_txn`, `last_txn`, `recency_days`, `rfm_recency_score`, `rfm_frequency_score`, and `rfm_monetary_score` are blank for the **20,373 customers with no card** (34.0%).
+- `rfm_segment` is never blank; non-cardholders are labelled **“No card (not scored)”**.
+
+The notebook audit in Section 9 confirms **0** blanks outside these groups. The analysis stays valid because each metric is read within its own cohort. When reusing the file:
+
+- do **not** fill `late_rate` with 0 — that would cut the average from **12.0%** to **3.7%**;
+- filter `has_card` before averaging spending, because `total_spend` is **0**, not blank, for non-cardholders (all-customer mean 85.9k vs cardholder mean 130.1k);
+- leave `chronic_late` blank for non-borrowers instead of setting it to `False`, so they are not counted as “checked and not chronic”.
+
 ## Setup
 
 From the project folder in PowerShell:
